@@ -21,7 +21,7 @@
 
 ## What it does
 
-MikewNACBot scrapes FattKew / OneBoyBand's upcoming busking schedule from the NAC eServices website and formats it into clean Telegram messages. It auto-posts next week's full schedule every Friday at 8 PM SGT, and today's schedule every day at midnight SGT — so the group chat stays up to date without anyone having to lift a finger. Manual commands let anyone pull the current or next week's schedule on demand, and admins can add, remove, or modify show entries that aren't listed on NAC. This is the third iteration of the Mikew schedule tooling — it drops Google Calendar sync entirely in favor of posting straight to Telegram; see [mikew-gcal-v1](../mikew-gcal-v1) and [mikew-gcal-v2](../mikew-gcal-v2) for the earlier calendar-syncing versions.
+MikewNACBot scrapes FattKew / OneBoyBand's upcoming busking schedule from the NAC eServices website and formats it into clean Telegram messages. It auto-posts next week's full schedule every Friday at 8 PM SGT, and today's schedule every day at midnight SGT — so the group chat stays up to date without anyone having to lift a finger. Manual commands let anyone pull the current or next week's schedule on demand, and admins can add, remove, or modify show entries that aren't listed on NAC. This is the third iteration of the Mikew schedule tooling — it drops Google Calendar sync entirely in favor of posting straight to Telegram; see [mikew-gcal-v1](https://github.com/TheBooleanJulian/mikew-gcal-v1) and [mikew-gcal-v2](https://github.com/TheBooleanJulian/mikew-gcal-v2) for the earlier calendar-syncing versions.
 
 ## Features
 
@@ -124,15 +124,12 @@ Deployed on Zeabur via Docker. Push to `main` triggers a redeploy. The container
 - **2026-03-27/28** — Added `/today` command and daily midnight auto-post; renamed `/schedule` to `/thisweek`; fixed today's date resolving in SGT instead of server local timezone; added signature line to schedule outputs
 - **2026-03-24** — Initial working bot: `bot.py`, NAC scraper with pagination fix, NAC events endpoint
 
+<!-- tbj:license:start · managed by tbj-brand — edits inside are overwritten -->
 ## License
 
 This project is dual licensed.
 
-- Community Edition — [GNU Affero General Public License v3 (AGPLv3)](LICENSE). Free to use, modify, and self-host. If you distribute a modified version or run it as a network service, you must make the corresponding source available.
-- Commercial License — for organisations that want to embed, modify, or distribute this software without AGPLv3's obligations. See [COMMERCIAL-LICENSE.md](COMMERCIAL-LICENSE.md).
+- **Community Edition** — [GNU Affero General Public License v3 (AGPLv3)](LICENSE). Free to use, modify, and self-host. If you distribute a modified version or run it as a network service, you must make the corresponding source available.
+- **Commercial License** — for organisations that want to embed, modify, or distribute this software without AGPLv3's obligations. See [COMMERCIAL-LICENSE.md](COMMERCIAL-LICENSE.md).
+<!-- tbj:license:end -->
 
----
-
-<div align="center">
-<sub>Built by <a href="https://github.com/TheBooleanJulian">@TheBooleanJulian</a></sub>
-</div>

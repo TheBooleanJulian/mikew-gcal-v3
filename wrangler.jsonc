@@ -1,0 +1,27 @@
+{
+  // MikewNACBot on Cloudflare Workers (webhook + Cron Triggers + Supabase via Hyperdrive). Replaces bot.py on Zeabur.
+  // Data: schema mikew_gcal_v3 in the shared Supabase project (TheBooleanJulian/thebooleanjulian-db): the admin
+  // schedule overrides only. The NAC schedule itself is scraped fresh per request, never stored.
+  // Secrets: BOT_TOKEN, WEBHOOK_SECRET, ADMIN_IDS, CHAT_ID. (CHAT_ID: the one group the auto-posts go to.)
+  // Going live (README "Deployment"): apply + provision mikew_gcal_v3 in thebooleanjulian-db, put the Hyperdrive
+  // id in and uncomment `hyperdrive` + `routes`, push the secrets, deploy, then setWebhook.
+  "name": "mikew-gcal-v3",
+  "account_id": "c580c4403524273d1bece674117472dd",
+  "main": "worker.js",
+  // Workers Builds / the bot-core fan-out track bot-core @main; the fan-out sets BOT_CORE_SHA and installs that commit itself.
+  "build": {
+    "command": "node -e \"process.env.BOT_CORE_SHA || require('child_process').execSync('npm install --no-save --no-audit --no-fund github:TheBooleanJulian/thebooleanjulian-bot-core#main', { stdio: 'inherit' })\""
+  },
+  "compatibility_date": "2026-10-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "vars": {
+    "BOT_NAME": "mikew-gcal-v3",
+    "BOT_USERNAME": "mikew_nac_bot"
+  },
+  "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "09e5d5fa49ae4458ab012ad87125e69d" }],
+  "triggers": { "crons": ["0 12 * * 5", "0 16 * * *"] }, // Fri 20:00 SGT next-week post; daily 00:00 SGT today post
+  "routes": [{ "pattern": "mikew-gcal-v3.thebooleanjulian.dev", "custom_domain": true }],
+  "version_metadata": { "binding": "CF_VERSION_METADATA" },
+  "observability": { "enabled": true }
+}

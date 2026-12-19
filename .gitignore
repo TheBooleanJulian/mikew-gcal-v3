@@ -2,3 +2,9 @@
 __pycache__/
 *.pyc
 .claude/
+# Google Drive / Windows folder metadata, never commit
+desktop.ini
+
+node_modules/
+.wrangler/
+.dev.vars

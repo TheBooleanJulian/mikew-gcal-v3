@@ -1,0 +1,19 @@
+{
+  "name": "mikew-gcal-v3",
+  "version": "1.0.0",
+  "private": true,
+  "description": "MikewNACBot: scrapes FattKew / OneBoyBand's NAC busking schedule and posts it to Telegram. Cloudflare Worker.",
+  "type": "module",
+  "main": "worker.js",
+  "scripts": {
+    "test": "node --test",
+    "deploy": "npx wrangler deploy"
+  },
+  "dependencies": {
+    "thebooleanjulian-bot-core": "github:TheBooleanJulian/thebooleanjulian-bot-core#main"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.3.0"
+  },
+  "license": "SEE LICENSE IN LICENSE"
+}

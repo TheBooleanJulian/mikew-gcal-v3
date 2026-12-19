@@ -30,18 +30,18 @@ MikewNACBot scrapes FattKew / OneBoyBand's upcoming busking schedule from the NA
 - Manual commands: `/today`, `/thisweek`, `/nextweek`
 - Admin-only schedule overrides — add, remove, or modify shows not on NAC
 - Overrides are applied automatically to all queries and auto-posts
-- Flask health check endpoint (`/healthz`) and branded status page on port 8080
-- Containerised via Docker, deployed on Zeabur
+- Bot-core health check (`/healthz`) and branded status page
+- Runs as a Cloudflare Worker (webhook + Cron Triggers); overrides stored in Supabase
 
 ## Tech Stack
 
 | Layer | Choice |
 |---|---|
-| Bot | python-telegram-bot 21.6 (polling) + APScheduler |
-| Scraper | requests + BeautifulSoup4 |
-| Scheduler | APScheduler 3.10.4 |
-| Health check | Flask 3.1 |
-| Hosting | Zeabur (Docker, GitHub CI/CD) |
+| Bot | Cloudflare Worker (webhook), [thebooleanjulian-bot-core](https://github.com/TheBooleanJulian/thebooleanjulian-bot-core) JS edition |
+| Scraper | fetch + a small HTML card parser (`core.js`) |
+| Scheduler | Cron Triggers (Fri 20:00 SGT next-week post; daily 00:00 SGT today post) |
+| Data | Supabase Postgres via Hyperdrive, schema `mikew_gcal_v3` (admin overrides only; the schedule itself is scraped fresh, never stored) |
+| Hosting | Cloudflare Workers at mikew-gcal-v3.thebooleanjulian.dev |
 
 ## Commands
 
@@ -84,27 +84,44 @@ python bot.py
 
 | Variable | Required | Description |
 |---|---|---|
-| `BOT_TOKEN` | Yes | Telegram bot token from @BotFather |
-| `CHAT_ID` | Yes | Telegram chat/group ID to post schedules to |
-| `ADMIN_IDS` | No | Comma-separated Telegram user IDs with access to admin commands |
+| `BOT_TOKEN` | Yes | Telegram bot token from @BotFather (secret; was `TELEGRAM_BOT_TOKEN`) |
+| `WEBHOOK_SECRET` | Yes | Long random string Telegram sends back on every update (secret) |
+| `CHAT_ID` | Yes | Telegram chat/group ID the auto-posts go to (secret) |
+| `ADMIN_IDS` | No | Comma-separated Telegram user IDs with access to admin commands (secret on Workers; unset = no admins) |
 
 ## Project Structure
 
 ```
 mikew-gcal-v3/
-├── bot.py            Telegram bot + APScheduler (Friday 8 PM + daily midnight cron)
-├── scraper.py        HTTP scraper (requests + BeautifulSoup)
-├── overrides.py      Schedule override management (add/remove/modify shows)
-├── health.py         Flask health check and status page (port 8080)
-├── requirements.txt  Python dependencies
-├── Dockerfile        Container definition
-├── zeabur.json       Zeabur deployment config
-└── .env.example      Environment variable template
+|-- worker.js         webhook, commands, crons, NAC fetch (production)
+|-- core.js           card parsing, consolidation, overrides, message building (pure)
+|-- schema.sql        copy of the thebooleanjulian-db migration, for tests
+|-- wrangler.jsonc
+|-- test/
+|-- bot.py            legacy Python bot (polling), kept for rollback until cutover is confirmed
+|-- scraper.py        legacy scraper (requests + BeautifulSoup)
+|-- overrides.py      legacy JSON-file overrides
+|-- health.py         legacy Flask health check and status page (port 8080)
+|-- requirements.txt  Python dependencies (legacy)
+|-- Dockerfile        legacy container definition
+|-- zeabur.json       legacy Zeabur deployment config
+`-- .env.example      Environment variable template (legacy)
 ```
 
-## Deployment
+## Deployment (Cloudflare Workers)
 
-Deployed on Zeabur via Docker. Push to `main` triggers a redeploy. The container exposes port 8080 for the health check endpoint (`/healthz`) and a branded status page (`/`).
+Production is the Worker in `worker.js` (logic in `core.js`, overrides in Supabase schema `mikew_gcal_v3`).
+
+1. **Database.** In `thebooleanjulian-db`: `node scripts/apply.mjs <supabase.env> --only 20261219130000`, then `node scripts/provision.mjs <supabase.env> mikew_gcal_v3 <secrets/db>`. It prints a Hyperdrive id.
+2. **Config.** Put that id in `wrangler.jsonc` and uncomment `hyperdrive` and `routes`.
+3. **Secrets** (`npx wrangler secret put <NAME>`): `BOT_TOKEN`, `WEBHOOK_SECRET`, `CHAT_ID`, `ADMIN_IDS`.
+4. **Deploy.** `npx wrangler deploy`, then open `/healthz`: postgres should say `ok`.
+5. **Webhook.** `https://api.telegram.org/bot<BOT_TOKEN>/setWebhook?url=https://mikew-gcal-v3.thebooleanjulian.dev/webhook&secret_token=<WEBHOOK_SECRET>`. This also stops the old polling bot, so suspend its Zeabur service right away.
+6. Add the repo to `thebooleanjulian-bot-core/deploy/workers-fleet.json` so bot-core updates redeploy it.
+
+Tests: `npm test` (core parsing/formatting plus the webhook and cron flow against an embedded Postgres, Telegram and NAC faked).
+
+Rollback: `deleteWebhook` (or point it back), resume the Zeabur service. Overrides made on the Worker live in Supabase and are not copied back to the legacy JSON file.
 
 ## Status / Roadmap
 
@@ -113,11 +130,12 @@ Deployed on Zeabur via Docker. Push to `main` triggers a redeploy. The container
 - [x] Daily midnight auto-post (today's schedule)
 - [x] Admin override commands
 - [x] Health check + status page
-- [x] Deployed on Zeabur
+- [x] Ported from Zeabur (Python polling) to a Cloudflare Worker (webhook + Cron Triggers), overrides in Supabase
 - [ ] Cancellation detection / change alerts
 
 ## Changelog
 
+- **2026-12-19** — Ported to a Cloudflare Worker: webhook in place of polling, Cron Triggers replace APScheduler (Fri 20:00 SGT next-week post, daily 00:00 SGT today post), the NAC scraper is now a small HTML parser in `core.js`, and admin overrides live in Supabase (`mikew_gcal_v3`) instead of a JSON file on the container disk. The status page is the shared bot-core page; it no longer embeds live schedule sections. Locations are HTML-escaped before sending (rendered text unchanged). The Python bot stays in the repo until the cutover is confirmed.
 - **2026-07-18** — Rebranded README with hero image and updated maintainer attribution; switched project to dual AGPLv3 + commercial licensing
 - **2026-04-08** — Fixed HTML parse mode escaping for angle brackets in admin command examples; fixed missing module import in Docker build; added Flask health check server (`/healthz` + `/`) with branded status page; added admin commands (`/addshow`, `/removeshow`, `/modifyshow`, `/overrides`, `/clearoverride`) and schedule overrides system
 - **2026-03-30** — Fixed duplicate auto-posts on redeploy using `misfire_grace_time` and `max_instances`; added copyright and disclaimer notices to all files and bot messages

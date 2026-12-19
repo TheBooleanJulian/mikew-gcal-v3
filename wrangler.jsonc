@@ -19,9 +19,9 @@
     "BOT_NAME": "mikew-gcal-v3",
     "BOT_USERNAME": "mikew_nac_bot"
   },
-  // "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "<mikew-gcal-v3-db id from provision.mjs mikew_gcal_v3>" }],
+  "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "09e5d5fa49ae4458ab012ad87125e69d" }],
   "triggers": { "crons": ["0 12 * * 5", "0 16 * * *"] }, // Fri 20:00 SGT next-week post; daily 00:00 SGT today post
-  // "routes": [{ "pattern": "mikew-gcal-v3.thebooleanjulian.dev", "custom_domain": true }],
+  "routes": [{ "pattern": "mikew-gcal-v3.thebooleanjulian.dev", "custom_domain": true }],
   "version_metadata": { "binding": "CF_VERSION_METADATA" },
   "observability": { "enabled": true }
 }
